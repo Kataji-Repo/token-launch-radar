@@ -22,6 +22,34 @@
 //
 // The constants are the model's, stated in the dashboard and changeable in the model sandbox. No
 // protocol name is ever special-cased: the same function scores every row.
+//
+// Worked example (so a reader can check the arithmetic by hand). Take a lending protocol with
+// TVL $100,000,000, a 7-day change of +20%, and an age of 730 days. Suppose its category has
+// n = 5 live-token comps whose median market-cap-per-TVL is 0.40, while the global median across
+// all live-token protocols is 0.30:
+//
+//   w          = n / (n + 3) = 5 / 8 = 0.625
+//   multiple   = 0.625 x 0.40 + 0.375 x 0.30 = 0.25 + 0.1125 = 0.3625
+//   (0.3625 lies inside the [0.02, 1.5] clamp, so it stands)
+//   base       = 100,000,000 x 0.3625 = $36,250,000
+//   growth     = clamp(+20, -60, 120) = +20
+//   growthMult = 1 + (20 / 100) x 0.5 = 1.10
+//   maturity   = 0.6 + min(730, 1095) / 1095 x 0.4 = 0.6 + 0.2667 = 0.8667
+//   implied    = max(1, round(36,250,000 x 1.10 x 0.8667)) = $34,562,500
+//
+// So the board would show about $34.6M of implied value for that protocol. A younger protocol
+// (age 0) would score maturity 0.6 and land near $23.9M instead; an older one (age 1095 days)
+// would score maturity 1.0 and land near $39.9M. The growth term moves the result by at most
+// +60% (at +120% change) or -30% (at -60% change), so no single week's move dominates.
+//
+// How the board is assembled. The snapshot names a watchlist (the floor, never a ceiling): every
+// slug on it appears on the board, even if its implied value is small. Below the watchlist the
+// model adds the early pre-token protocols the radar exists to surface, down to the snapshot's
+// own floor, until the board holds 200 rows. Each row carries its implied value, its rank, and a
+// farm plan: six concrete steps a reader can follow to position for the launch (what to use,
+// where, and in what order), written from the protocol's own category, chains, and TVL profile.
+// Live-token protocols never enter the ranked board; they are shown beside it with their real
+// market caps, because they are the comps the multiples are calibrated from, not candidates.
 
 /** The snapshot's protocol entry: exactly the ten fields the sealed input carries. */
 export interface SnapshotProtocol {
